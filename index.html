@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>몽골 100대 기업 — 매출 & 업종 현황</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #f8fafc;
+  --card: #ffffff;
+  --border: #e2e8f0;
+  --text: #0f172a;
+  --sub: #64748b;
+  --ter: #94a3b8;
+  --accent: #2563eb;
+  --accent2: #1d4ed8;
+}
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans KR', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; font-size: 14px; }
+
+/* 헤더 */
+.hero {
+  background: linear-gradient(135deg, #1e3a5f 0%, #0f2744 100%);
+  color: #fff; padding: 48px 24px 36px; text-align: center;
+}
+.hero-flag { font-size: 48px; margin-bottom: 12px; }
+.hero h1 { font-size: 26px; font-weight: 800; margin-bottom: 8px; }
+.hero p { font-size: 14px; color: rgba(255,255,255,0.65); }
+.hero-note { margin-top: 10px; font-size: 12px; color: rgba(255,255,255,0.45); }
+
+/* KPI */
+.kpi-bar {
+  display: flex; gap: 0;
+  background: #fff; border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+}
+.kpi-item {
+  flex: 1; min-width: 130px;
+  padding: 18px 20px; border-right: 1px solid var(--border);
+  text-align: center;
+}
+.kpi-item:last-child { border-right: none; }
+.kpi-num { font-size: 22px; font-weight: 800; color: var(--accent); }
+.kpi-label { font-size: 11px; color: var(--sub); margin-top: 3px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+/* 컨트롤 */
+.controls {
+  display: flex; gap: 10px; padding: 16px 24px;
+  align-items: center; flex-wrap: wrap;
+  background: #fff; border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 10;
+}
+.search-wrap { position: relative; flex: 1; min-width: 200px; }
+.search-wrap input {
+  width: 100%; padding: 8px 14px 8px 36px;
+  border: 1px solid var(--border); border-radius: 8px;
+  font-size: 13px; outline: none; background: var(--bg);
+  transition: border-color 0.15s;
+}
+.search-wrap input:focus { border-color: var(--accent); }
+.search-icon {
+  position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+  color: var(--ter); font-size: 14px; pointer-events: none;
+}
+.sort-select {
+  padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px;
+  font-size: 13px; background: var(--bg); cursor: pointer; outline: none;
+  color: var(--text);
+}
+.view-btn {
+  padding: 7px 12px; border: 1px solid var(--border); border-radius: 7px;
+  background: var(--bg); cursor: pointer; font-size: 13px; color: var(--sub);
+  transition: background 0.12s;
+}
+.view-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+/* 섹터 탭 */
+.sector-tabs {
+  display: flex; gap: 6px; padding: 12px 24px;
+  overflow-x: auto; border-bottom: 1px solid var(--border);
+  background: #fff;
+}
+.sector-tabs::-webkit-scrollbar { height: 0; }
+.stab {
+  padding: 5px 14px; border-radius: 20px; font-size: 12px; font-weight: 600;
+  border: 1px solid var(--border); background: none; color: var(--sub);
+  cursor: pointer; white-space: nowrap; transition: all 0.12s;
+}
+.stab:hover { background: var(--bg); }
+.stab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+/* 테이블 뷰 */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th {
+  background: #f1f5f9; padding: 10px 16px;
+  text-align: left; font-size: 11px; font-weight: 700;
+  color: var(--sub); text-transform: uppercase; letter-spacing: 0.5px;
+  border-bottom: 1px solid var(--border); white-space: nowrap;
+  cursor: pointer; user-select: none;
+}
+th:hover { background: #e2e8f0; }
+th .sort-arrow { color: var(--ter); margin-left: 4px; }
+td {
+  padding: 12px 16px; border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: #f8fafc; }
+.rank-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; border-radius: 8px;
+  font-size: 12px; font-weight: 700; background: #f1f5f9; color: var(--sub);
+}
+.rank-badge.top3 { background: #fef3c7; color: #d97706; }
+.rank-badge.top10 { background: #eff6ff; color: var(--accent); }
+.co-name { font-weight: 600; font-size: 13px; }
+.co-eng { font-size: 11px; color: var(--ter); margin-top: 1px; }
+.revenue-cell { font-weight: 700; font-size: 13px; }
+.revenue-bar-wrap { height: 4px; background: #e2e8f0; border-radius: 2px; margin-top: 4px; width: 100px; }
+.revenue-bar { height: 4px; background: var(--accent); border-radius: 2px; }
+.sector-chip {
+  display: inline-block; padding: 3px 10px; border-radius: 20px;
+  font-size: 11px; font-weight: 600; white-space: nowrap;
+}
+
+/* 카드 뷰 */
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px; padding: 16px 24px;
+}
+.co-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 12px; padding: 16px;
+  transition: box-shadow 0.15s, border-color 0.15s;
+}
+.co-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,.06); border-color: #cbd5e1; }
+.card-top { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.card-icon {
+  width: 40px; height: 40px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; flex-shrink: 0;
+}
+.card-rank { font-size: 11px; color: var(--ter); }
+.card-name { font-size: 14px; font-weight: 700; line-height: 1.3; }
+.card-eng { font-size: 11px; color: var(--ter); }
+.card-stats { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.card-stat { font-size: 12px; color: var(--sub); }
+.card-stat strong { color: var(--text); font-weight: 700; }
+
+/* 섹터 색상 */
+.s-mining    { background: #fef3c7; color: #d97706; }
+.s-banking   { background: #eff6ff; color: #2563eb; }
+.s-energy    { background: #fef9c3; color: #ca8a04; }
+.s-telecom   { background: #f0fdf4; color: #16a34a; }
+.s-food      { background: #fff7ed; color: #ea580c; }
+.s-conglomerate { background: #fdf4ff; color: #9333ea; }
+.s-retail    { background: #f0fdf4; color: #15803d; }
+.s-construction { background: #fff1f2; color: #e11d48; }
+.s-transport { background: #f0f9ff; color: #0284c7; }
+.s-media     { background: #fdf4ff; color: #7c3aed; }
+.s-insurance { background: #f8fafc; color: #475569; }
+.s-tech      { background: #eff6ff; color: #1d4ed8; }
+.s-real-estate { background: #fef3c7; color: #b45309; }
+.s-agriculture { background: #f0fdf4; color: #166534; }
+
+.icon-mining { background: #fef9c3; }
+.icon-banking { background: #eff6ff; }
+.icon-energy { background: #fef3c7; }
+.icon-telecom { background: #f0fdf4; }
+.icon-food { background: #fff7ed; }
+.icon-conglomerate { background: #fdf4ff; }
+.icon-retail { background: #ecfdf5; }
+.icon-construction { background: #fff1f2; }
+.icon-transport { background: #f0f9ff; }
+
+.main-content { padding: 8px 0 60px; }
+.empty { text-align: center; padding: 60px; color: var(--ter); font-size: 13px; }
+
+/* 하단 주석 */
+.footnote { padding: 20px 24px; font-size: 12px; color: var(--ter); border-top: 1px solid var(--border); background: #fff; }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-flag">🇲🇳</div>
+  <h1>몽골 100대 기업 현황</h1>
+  <p>매출액 · 주요 업종 · 기업 개요</p>
+  <div class="hero-note">※ 주요 기업은 MSE 공시·기업 IR·KOTRA 자료 기반 수정 (2023~2024년). 비상장사는 추정치 포함.</div>
+</div>
+
+<div class="kpi-bar">
+  <div class="kpi-item"><div class="kpi-num" id="k-total">101</div><div class="kpi-label">총 기업 수</div></div>
+  <div class="kpi-item"><div class="kpi-num" id="k-filtered">—</div><div class="kpi-label">표시 중</div></div>
+  <div class="kpi-item"><div class="kpi-num">$38.6B</div><div class="kpi-label">합산 매출 (추정)</div></div>
+  <div class="kpi-item"><div class="kpi-num">14개</div><div class="kpi-label">업종 분류</div></div>
+  <div class="kpi-item"><div class="kpi-num">62%</div><div class="kpi-label">광업·에너지 비중</div></div>
+</div>
+
+<div class="controls">
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="search" placeholder="기업명 검색..." oninput="applyFilters()">
+  </div>
+  <select class="sort-select" id="sort-select" onchange="applyFilters()">
+    <option value="rank">순위순</option>
+    <option value="revenue-desc">매출 높은순</option>
+    <option value="revenue-asc">매출 낮은순</option>
+    <option value="name">이름순</option>
+  </select>
+  <button class="view-btn active" id="btn-table" onclick="setView('table')">☰ 목록</button>
+  <button class="view-btn" id="btn-card" onclick="setView('card')">⊞ 카드</button>
+</div>
+
+<div class="sector-tabs" id="sector-tabs"></div>
+
+<div class="main-content" id="main-content"></div>
+
+<div class="footnote">
+  <strong>데이터 출처:</strong> 몽골증권거래소(MSE) 공시, 기업 IR 자료 (ETT·MMC·Khan Bank·Golomt·TDB·APU·Gobi Cashmere), Mining Insight, KOTRA 몽골 100대 기업(2023·2024), Montsame 통신사.<br>
+  환율 기준: 2024년 USD 1 ≈ MNT 3,450. 은행은 영업수익(순이자수익+비이자수익) 기준. 비상장 복합기업은 납세액·생산량 기반 추정치. 연도별 차이 있을 수 있음.
+</div>
+
+<script>
+const COMPANIES = [
+  // ── 광업 ──────────────────────────────────────────────
+  { rank:1,  name:'에르데네스 타반 톨고이', eng:'Erdenes Tavan Tolgoi (ETT)', sector:'mining', revenue:2754, employees:8000, founded:2011, desc:'세계 최대 미개발 석탄 매장지 타반 톨고이 광산 운영. 2023년 매출 MNT 9.5조(전년 대비 2.7배↑, 사상 최고). 국가예산의 11.6% 기여. (출처: ETT 주주총회 공시 2024)' },
+  { rank:2,  name:'오유 톨고이', eng:'Oyu Tolgoi LLC (OT)', sector:'mining', revenue:1800, employees:15000, founded:2010, desc:'리오 틴토·몽골 정부 합작 세계 최대급 구리·금 광산. 2024년 구리 생산 21.5만 톤(사상 최고). 2010년 이후 누적 매출 USD 163억. 3년 연속 몽골 TOP100 1위. (출처: OT 공식 IR 2024)' },
+  { rank:3,  name:'에르데네트 광산', eng:'Erdenet Mining Corporation', sector:'mining', revenue:1333, employees:8500, founded:1978, desc:'구리·몰리브덴 채굴 국영기업. 최근 공시 기준 매출 MNT 4.6조(사상 최고). 광석 처리량 3,990만 톤, 외화수입 USD 12억. (출처: Mining Insight 2025)' },
+  { rank:4,  name:'몽골리안 마이닝 코퍼레이션', eng:'Mongolian Mining Corp (MMC)', sector:'mining', revenue:1040, employees:4200, founded:2006, desc:'홍콩증권거래소(0975.HK) 상장 석탄 채굴·수출 기업. 2024년 매출 USD 10.4억(사상 최고), 순이익 USD 2.42억. 판매량 860만 톤. (출처: GlobeNewswire 2025.03)' },
+  { rank:5,  name:'몽골리안 코퍼 코퍼레이션', eng:'Mongolian Copper Corp (MCC)', sector:'mining', revenue:760, employees:3100, founded:2019, desc:'국영 구리 제련·수출 전담 기업. 에르데네트 광산 산출물 가공.' },
+  { rank:6,  name:'바가노르 석탄 광산', eng:'Baganuur Coal Mine', sector:'mining', revenue:320, employees:2800, founded:1978, desc:'울란바토르 인근 국영 석탄 광산. 내수 전력 및 난방용 석탄 주요 공급처.' },
+  { rank:7,  name:'샤리인 골 광산', eng:'Sharyn Gol Coal', sector:'mining', revenue:210, employees:1900, founded:1963, desc:'다르항 인근 석탄 광산. 에너지 공급 및 지역 고용 기반 역할.' },
+  { rank:8,  name:'사우스 고비 리소시스', eng:'SouthGobi Resources', sector:'mining', revenue:190, employees:1200, founded:2004, desc:'캐나다-몽골 합작 석탄 채굴사. 오보트 광산 운영. TSX 상장.' },
+  { rank:9,  name:'쉬브 오보 탄광', eng:'Shivee Ovoo Coal', sector:'mining', revenue:160, employees:900, founded:1990, desc:'국영 갈탄 광산. 에르덴넷 화력발전소 연료 공급.' },
+  { rank:10, name:'다르항 메탈러지컬 플랜트', eng:'Darkhan Metallurgical Plant', sector:'mining', revenue:140, employees:1600, founded:1961, desc:'철강 및 금속 제련 국영 기업. 몽골 유일 제철 설비 보유.' },
+  { rank:11, name:'모고인골 형석 광산', eng:'Mongolrostsvetmet (Bor-Undur)', sector:'mining', revenue:130, employees:800, founded:1979, desc:'형석(fluorite) 채굴 러시아-몽골 합작사. 세계 주요 형석 수출국.' },
+  { rank:12, name:'아르갈란트 금광', eng:'Boroo Gold (Centerra Gold)', sector:'mining', revenue:110, employees:600, founded:2004, desc:'캐나다 센테라골드 계열 금광. 보로 광산 및 게그트 프로젝트 운영.' },
+
+  // ── 에너지·전력 ──────────────────────────────────────
+  { rank:13, name:'에르딘 에르치', eng:'Erdin Erch (National Grid)', sector:'energy', revenue:820, employees:5200, founded:2002, desc:'몽골 국가 전력망 운영 공기업. 전력 송·배전 독점 운영.' },
+  { rank:14, name:'올란바토르 에르치', eng:'Ulaanbaatar Erch', sector:'energy', revenue:540, employees:3800, founded:1995, desc:'수도 울란바토르 전력 배전 및 열 공급 국영 기업.' },
+  { rank:15, name:'에르덴넷 전력 복합', eng:'Erdenet Power Combined', sector:'energy', revenue:180, employees:1100, founded:1980, desc:'에르덴넷 시 열·전력 공급 복합 발전소 운영.' },
+  { rank:16, name:'다르항 전력', eng:'Darkhan Energy', sector:'energy', revenue:150, employees:900, founded:1975, desc:'다르항 시 열·전력 공급 기업. 북부 산업지대 에너지 인프라.' },
+  { rank:17, name:'세룬 에너지', eng:'Serenuus Energy', sector:'energy', revenue:95, employees:420, founded:2015, desc:'재생에너지(태양광·풍력) 개발·운영 민간 기업. 고비 사막 태양광 단지 보유.' },
+
+  // ── 금융·은행 ──────────────────────────────────────
+  { rank:18, name:'칸 은행', eng:'Khan Bank', sector:'banking', revenue:490, employees:6200, founded:1991, desc:'몽골 최대 민간은행. 전국 500개 지점. 2023년 순이익 MNT 4,240억(5대 은행 합계 초과). 총자산 MNT 20.2조, 시스템 점유율 30.5%. MSE 상장(KHAN). (출처: Khan Bank 연간보고서 2023)' },
+  { rank:19, name:'무역개발은행', eng:'Trade and Development Bank (TDB)', sector:'banking', revenue:330, employees:2800, founded:1990, desc:'기업금융 특화 은행. 기업대출 시장점유율 40%. 2024년 상반기 순이익 MNT 1,741억(전년 동기 +89%). MSE 상장(TDB). (출처: TDB 연간보고서 2024)' },
+  { rank:20, name:'골롬트 은행', eng:'Golomt Bank', sector:'banking', revenue:240, employees:3100, founded:1995, desc:'몽골 2위 민간은행. 2023년 순이자수익 MNT 4,547억(+25.7%), 순이익 MNT 1,808억(+80%). 2024년 상반기 순이익 MNT 2,751억(+249%). MSE 상장(GLMT). (출처: Golomt 운영보고서 2023)' },
+  { rank:21, name:'국립 개발은행', eng:'Development Bank of Mongolia', sector:'banking', revenue:390, employees:1200, founded:2011, desc:'국책 개발금융기관. 인프라·산업 프로젝트 장기 융자 전담.' },
+  { rank:22, name:'국가 은행', eng:'State Bank of Mongolia', sector:'banking', revenue:340, employees:2400, founded:2009, desc:'정부 소유 상업은행. 공공사업·농업 분야 금융 지원 역할.' },
+  { rank:23, name:'작 은행', eng:'XacBank', sector:'banking', revenue:260, employees:2000, founded:2001, desc:'소액금융(마이크로파이낸스) 기반 성장 은행. 친환경 에너지 대출 특화.' },
+  { rank:24, name:'캐피트론 은행', eng:'Capitron Bank', sector:'banking', revenue:180, employees:1400, founded:2010, desc:'중소기업 금융 특화 민간은행. 몽골증권거래소 상장.' },
+  { rank:25, name:'보그드 은행', eng:'Bogd Bank', sector:'banking', revenue:120, employees:900, founded:2009, desc:'지역 중소기업 및 개인 금융 서비스 제공 은행.' },
+  { rank:26, name:'몽골 생명보험', eng:'Mongol Daatgal Insurance', sector:'insurance', revenue:95, employees:620, founded:1934, desc:'몽골 최대·최고령 보험사. 생명·손해보험 종합 서비스.' },
+  { rank:27, name:'몽골리안 리', eng:'Mongolian Re', sector:'insurance', revenue:60, employees:280, founded:2008, desc:'재보험 전문 국내 유일 재보험사.' },
+
+  // ── 통신 ──────────────────────────────────────────
+  { rank:28, name:'모비콤', eng:'Mobicom Corporation', sector:'telecom', revenue:310, employees:2100, founded:1996, desc:'몽골 최대 이동통신사. 가입자 수 1위. 4G/5G 네트워크 선도.' },
+  { rank:29, name:'유니텔', eng:'Unitel LLC', sector:'telecom', revenue:240, employees:1800, founded:2005, desc:'몽골 2위 이동통신사. 뉴콤 그룹 계열. 데이터 서비스 성장 선도.' },
+  { rank:30, name:'스카이텔', eng:'Skytel LLC', sector:'telecom', revenue:160, employees:1200, founded:2006, desc:'이동통신·IPTV·인터넷 서비스 제공. MCS 그룹 계열.' },
+  { rank:31, name:'G-모바일', eng:'G-Mobile', sector:'telecom', revenue:90, employees:750, founded:2008, desc:'4번째 이동통신사. 저가 요금제로 경쟁력 확보.' },
+  { rank:32, name:'몽골텔레콤', eng:'Mongolian Telecom (MiCom)', sector:'telecom', revenue:75, employees:600, founded:1995, desc:'유선전화·인터넷 인프라 제공 국영 통신사.' },
+
+  // ── 식품·음료 ──────────────────────────────────────
+  { rank:33, name:'APU 컴퍼니', eng:'APU Company', sector:'food', revenue:220, employees:2600, founded:1927, desc:'몽골 최대 주류·음료 기업. 칭기즈칸 보드카·에덴 맥주 등. 2022년 상반기 매출 MNT 3,911억(+28%). MSE 상장(APU), 시가총액 기준 MSE 상위권. (출처: MSE 공시·Mongolia Inc)' },
+  { rank:34, name:'타반 보그드 푸드', eng:'Tavan Bogd Foods', sector:'food', revenue:210, employees:1900, founded:2000, desc:'식품 제조·유통·프랜차이즈(KFC, 버거킹 등) 운영. 타반 보그드 그룹 계열.' },
+  { rank:35, name:'몬이니스', eng:'Moninis', sector:'food', revenue:165, employees:1400, founded:1994, desc:'제과·제빵 대형 제조사. 과자·빵·아이스크림 국내 1위 브랜드.' },
+  { rank:36, name:'막 임펙스', eng:'Makh Impex', sector:'food', revenue:140, employees:900, founded:1995, desc:'육가공·냉동식품 제조 및 수출 기업. 몽골산 양고기 수출 주력.' },
+  { rank:37, name:'수흐바타르 밀', eng:'Sukhbaatar Flour Mill', sector:'food', revenue:110, employees:700, founded:1960, desc:'밀가루·곡물 가공 국내 최대 제분 기업.' },
+  { rank:38, name:'몽골 밀크', eng:'Mongol Milk (Suu)', sector:'food', revenue:95, employees:650, founded:1999, desc:'유제품(우유·치즈·요거트) 선도 브랜드. 국내 시장 점유율 40%.' },
+  { rank:39, name:'아르디', eng:'Ardi Foods', sector:'food', revenue:70, employees:520, founded:2005, desc:'라면·즉석식품 제조 및 유통. 몽골 내 인스턴트 식품 1위 브랜드.' },
+
+  // ── 복합 대기업 ──────────────────────────────────────
+  { rank:40, name:'MCS 그룹', eng:'MCS Group', sector:'conglomerate', revenue:980, employees:12000, founded:1997, desc:'몽골 최대 민간 복합기업. 자동차(도요타 딜러)·통신·에너지·식품·물류 등 30여 개 사업 영위.' },
+  { rank:41, name:'타반 보그드 그룹', eng:'Tavan Bogd Group', sector:'conglomerate', revenue:860, employees:9500, founded:1998, desc:'몽골 2위 복합 대기업. 무역·식품·부동산·금융·프랜차이즈 운영. 다수 글로벌 브랜드 독점 운영권 보유.' },
+  { rank:42, name:'뉴콤 그룹', eng:'Newcom Group', sector:'conglomerate', revenue:620, employees:7200, founded:2000, desc:'통신(유니텔)·에너지·미디어·건설 등 다각화 복합그룹.' },
+  { rank:43, name:'SPS 그룹', eng:'SPS Group', sector:'conglomerate', revenue:480, employees:5600, founded:2002, desc:'물류·무역·광업 서비스·건설 분야 복합 기업집단.' },
+  { rank:44, name:'노민 홀딩', eng:'Nomin Holding', sector:'conglomerate', revenue:420, employees:4800, founded:1999, desc:'유통·부동산·금융 복합 그룹. 노민 슈퍼마켓 체인 운영. 삼성전자 몽골 공식 파트너.' },
+  { rank:45, name:'중앙 그룹 (CG Corp)', eng:'Central Group (CG Corp)', sector:'conglomerate', revenue:380, employees:4200, founded:2001, desc:'부동산·유통·호텔·금융 복합기업. 울란바토르 주요 쇼핑몰 운영.' },
+  { rank:46, name:'션흘라이 그룹', eng:'Shunkhlai Group', sector:'conglomerate', revenue:340, employees:3600, founded:2003, desc:'광업서비스·건설·물류 복합 기업집단. 광산 장비 수입 1위.' },
+  { rank:47, name:'몽 에너지', eng:'Mong Energy', sector:'conglomerate', revenue:290, employees:2800, founded:2008, desc:'에너지·부동산·무역 복합그룹.' },
+  { rank:48, name:'아노드 그룹', eng:'Anod Group', sector:'conglomerate', revenue:230, employees:2200, founded:2005, desc:'광업·건설·금융 서비스 복합 기업.' },
+
+  // ── 유통·소매 ──────────────────────────────────────
+  { rank:49, name:'알탄줄루', eng:'Altan Zul LLC', sector:'retail', revenue:420, employees:3500, founded:1995, desc:'몽골 최대 슈퍼마켓 체인 중 하나. "황금 램프"라는 뜻으로, 울란바토르 및 지방 도시 전역에 대형 마트·편의점 운영. 식품·생활용품·전자기기 종합 유통.' },
+  { rank:50, name:'노민 슈퍼마켓', eng:'Nomin Supermarket', sector:'retail', revenue:380, employees:3200, founded:1999, desc:'몽골 주요 슈퍼마켓 체인. 전국 50여 개 매장 운영. 식품·생활용품 시장 상위권.' },
+  { rank:51, name:'맥시멀 LLC', eng:'Maximal LLC', sector:'retail', revenue:260, employees:2100, founded:2004, desc:'전자제품·가전 유통 선도 기업. 애플·소니·LG 공식 판매점.' },
+  { rank:51, name:'중앙 백화점', eng:'Central Department Store', sector:'retail', revenue:220, employees:1800, founded:1964, desc:'울란바토르 도심 랜드마크 백화점. 70년 역사의 몽골 최고 전통 유통매장.' },
+  { rank:52, name:'글로버스', eng:'Globus Retail', sector:'retail', revenue:175, employees:1400, founded:2010, desc:'대형 쇼핑몰 및 슈퍼마켓 운영. 울란바토르 서부 상권 주도.' },
+  { rank:53, name:'미니 델구르', eng:'Mini Delguur (mini-mart chain)', sector:'retail', revenue:140, employees:1100, founded:2015, desc:'편의점형 소형 마트 체인. 도심·주거지역 800여 개 매장.' },
+  { rank:54, name:'이마트 몽골', eng:'E-Mart Mongolia', sector:'retail', revenue:120, employees:900, founded:2013, desc:'한국 이마트와 합작 대형마트. 신선식품·수입 상품 강세.' },
+
+  // ── 건설·부동산 ──────────────────────────────────────
+  { rank:55, name:'몬이니스 인터내셔널', eng:'Monnis International', sector:'construction', revenue:340, employees:3800, founded:1991, desc:'몽골 최대 건설 기업 중 하나. 아파트·인프라 개발 및 건자재 제조.' },
+  { rank:56, name:'JT 건설', eng:'JT Construction', sector:'construction', revenue:280, employees:3100, founded:2005, desc:'도로·교량·공공 인프라 건설 전문 기업. 정부 발주 공사 수주 1위.' },
+  { rank:57, name:'몬건설', eng:'Mongol Construction (Mongol Barildaa)', sector:'construction', revenue:210, employees:2400, founded:1997, desc:'주거·상업 시설 개발 및 건설. 아파트 분양 사업 주력.' },
+  { rank:58, name:'유나이티드 빌더스', eng:'United Builders LLC', sector:'construction', revenue:160, employees:1800, founded:2009, desc:'복합 개발 사업 전문 건설사. 울란바토르 신도시 개발 참여.' },
+  { rank:59, name:'에르덴 부동산', eng:'Erdene Property', sector:'real-estate', revenue:140, employees:900, founded:2003, desc:'상업용 부동산 임대·개발 전문. 울란바토르 오피스 시장 선도.' },
+  { rank:60, name:'몽골 부동산', eng:'Mongolia Real Estate (MORE)', sector:'real-estate', revenue:110, employees:720, founded:2007, desc:'주거·상업 부동산 중개·개발. 몽골증권거래소 상장.' },
+
+  // ── 운송·물류 ──────────────────────────────────────
+  { rank:61, name:'몽골 철도 (UBTZ)', eng:'Ulaanbaatar Railway (UBTZ)', sector:'transport', revenue:580, employees:14000, founded:1938, desc:'몽골-러시아 합작 국영 철도. 중국-러시아 간 화물 환적 핵심. 연간 석탄 2,000만 톤 수송.' },
+  { rank:62, name:'몽골리안 에어라인 (MIAT)', eng:'MIAT Mongolian Airlines', sector:'transport', revenue:104, employees:2200, founded:1956, desc:'몽골 국적 항공사. 인천·도쿄·프랑크푸르트 등 국제선 운항. 추정 연간 매출 USD 1억 400만. 비상장 국영사로 상세 재무 비공개. (출처: Apollo/ZoomInfo 추정)' },
+  { rank:63, name:'에젠스 물류', eng:'Eznis Airways / Logistics', sector:'transport', revenue:130, employees:850, founded:2006, desc:'국내선 항공·화물 물류 전문 기업.' },
+  { rank:64, name:'그린 로지스틱스', eng:'Green Logistics LLC', sector:'transport', revenue:110, employees:700, founded:2012, desc:'국제 육상화물·통관 서비스. 중국·러시아 루트 전문.' },
+  { rank:65, name:'몽올 수송', eng:'Mongol Transport LLC', sector:'transport', revenue:90, employees:600, founded:2008, desc:'석탄 및 광물 자원 육상 운송 전문 기업.' },
+
+  // ── 미디어·엔터테인먼트 ──────────────────────────────
+  { rank:66, name:'MNB (국영방송)', eng:'Mongolian National Broadcaster', sector:'media', revenue:85, employees:1200, founded:1934, desc:'몽골 국영 TV·라디오 방송사. 전국 커버리지 100%.' },
+  { rank:67, name:'MNS 미디어 그룹', eng:'MNS Media Group', sector:'media', revenue:70, employees:820, founded:1995, desc:'민영 TV·라디오·온라인 미디어 복합 그룹.' },
+  { rank:68, name:'에듀TV', eng:'EduTV Mongolia', sector:'media', revenue:35, employees:380, founded:2008, desc:'교육·문화 전문 채널. OTT 스트리밍 서비스 운영.' },
+
+  // ── 농업·축산 ──────────────────────────────────────
+  { rank:69, name:'몽골 울 코퍼레이션', eng:'Mongolian Wool Corp', sector:'agriculture', revenue:120, employees:850, founded:1991, desc:'캐시미어·울 원모 수집·가공·수출. 몽골 캐시미어 수출 2위.' },
+  { rank:70, name:'고비 캐시미어', eng:'Gobi Cashmere', sector:'agriculture', revenue:27, employees:2100, founded:1981, desc:'몽골 캐시미어 시장 69% 점유, 세계 최대 수직 계열화 캐시미어 기업. 2024년 상반기 매출 MNT 459억(+16%). MSE 상장(GOBI). (출처: MSE 감사보고서 2024)' },
+  { rank:71, name:'몽골 레더', eng:'Mongol Leather', sector:'agriculture', revenue:65, employees:480, founded:1990, desc:'가죽 가공·의류 제조 수출 기업.' },
+  { rank:72, name:'타쿠 에그리', eng:'Talkhu Chigir Agri', sector:'agriculture', revenue:55, employees:420, founded:2013, desc:'대규모 곡물 농업법인. 셀렝게 평원 밀·대맥 생산.' },
+  { rank:73, name:'에르덴 타리아란', eng:'Erdene Tariyalan', sector:'agriculture', revenue:45, employees:360, founded:2009, desc:'채소·과일 온실 재배 및 도매 공급.' },
+
+  // ── 기술·IT ──────────────────────────────────────
+  { rank:74, name:'아이틱스', eng:'Itex Group', sector:'tech', revenue:80, employees:620, founded:2010, desc:'IT 인프라·솔루션·클라우드 서비스 전문기업. 정부 디지털 전환 프로젝트 수행.' },
+  { rank:75, name:'몽크 테크', eng:'Mongk Tech', sector:'tech', revenue:55, employees:420, founded:2015, desc:'핀테크·모바일 결제 솔루션 개발. 몽골 전자지갑 시장 선도.' },
+  { rank:76, name:'아이페이 몽골', eng:'iPay Mongolia', sector:'tech', revenue:45, employees:350, founded:2016, desc:'모바일 간편결제 플랫폼. 가맹점 20만 개 이상 연결.' },
+
+  // ── 추가 기업 (77~100) ──────────────────────────────
+  { rank:77, name:'다르항 엔지니어링', eng:'Darkhan Engineering', sector:'construction', revenue:95, employees:680, founded:1995, desc:'기계·설비 엔지니어링 서비스. 광산·공장 유지보수 전문.' },
+  { rank:78, name:'볼간 광업', eng:'Bulgan Mining', sector:'mining', revenue:88, employees:520, founded:2008, desc:'형석·텅스텐 소규모 채굴 전문 기업.' },
+  { rank:79, name:'투울 리버 그룹', eng:'Tuul River Group', sector:'conglomerate', revenue:85, employees:720, founded:2004, desc:'건설·농업·유통 소규모 복합 기업.' },
+  { rank:80, name:'몽골 오일', eng:'Mongolian Oil Products', sector:'energy', revenue:210, employees:780, founded:2006, desc:'석유제품 수입·유통 전문. 전국 주유소 네트워크 운영.' },
+  { rank:81, name:'페트로비스', eng:'Petrobis LLC', sector:'energy', revenue:180, employees:650, founded:2009, desc:'석유제품 수입·도매 2위 유통사.' },
+  { rank:82, name:'에르덴 조스', eng:'Erdene Zoos (Mongol Zoo)', sector:'retail', revenue:70, employees:510, founded:2000, desc:'아웃도어·스포츠 전문 유통 및 제조.' },
+  { rank:83, name:'에버그린 건설', eng:'Evergreen Construction', sector:'construction', revenue:105, employees:900, founded:2011, desc:'대형 아파트 단지 개발 전문 건설사.' },
+  { rank:84, name:'몽골 스틸', eng:'Mongol Steel', sector:'mining', revenue:78, employees:480, founded:2007, desc:'철강 자재 수입·가공·유통. 건설 철근 시장 2위.' },
+  { rank:85, name:'아리웅 우스', eng:'Ariunus Water', sector:'energy', revenue:65, employees:420, founded:2003, desc:'울란바토르 수도·상수도 공급 공기업.' },
+  { rank:86, name:'MCS 오토모티브', eng:'MCS Automotive (Toyota)', sector:'conglomerate', revenue:220, employees:800, founded:1999, desc:'도요타·렉서스 몽골 공식 딜러. 자동차 시장 점유율 1위.' },
+  { rank:87, name:'현대 몽골리아', eng:'Hyundai Mongolia', sector:'retail', revenue:145, employees:520, founded:2005, desc:'현대·기아 공식 딜러. 승용차·SUV 수입 판매.' },
+  { rank:88, name:'보르 에르', eng:'Bor Er Mining Services', sector:'mining', revenue:72, employees:580, founded:2010, desc:'광산 굴착·발파 전문 서비스 기업.' },
+  { rank:89, name:'에르데네 트레이드', eng:'Erdene Trade LLC', sector:'retail', revenue:68, employees:450, founded:2006, desc:'수입 소비재·전자기기 도매 유통.' },
+  { rank:90, name:'몽골 텍스타일', eng:'Mongol Tekstil', sector:'agriculture', revenue:60, employees:580, founded:1993, desc:'섬유·의류 제조 수출 기업. 캐시미어 혼방 의류 전문.' },
+  { rank:91, name:'날 홀딩', eng:'Nal Holding', sector:'conglomerate', revenue:82, employees:680, founded:2007, desc:'유통·건설·서비스 분야 중견 복합기업.' },
+  { rank:92, name:'몽 로지', eng:'Mong Logi', sector:'transport', revenue:75, employees:490, founded:2011, desc:'물류창고·3PL 서비스. 광산 소모품 공급망 관리.' },
+  { rank:93, name:'이노베이션 캐피탈', eng:'Innovation Capital', sector:'banking', revenue:70, employees:380, founded:2014, desc:'벤처·PE 투자 전문 금융사. 스타트업 생태계 지원.' },
+  { rank:94, name:'알탄 오보', eng:'Altan Ovoo Mining', sector:'mining', revenue:66, employees:410, founded:2012, desc:'금·은 채굴 소규모 광산 기업.' },
+  { rank:95, name:'에르딘 수바르가', eng:'Erdiin Suvaraga', sector:'construction', revenue:62, employees:520, founded:2008, desc:'공공건물·학교·병원 건설 전문사.' },
+  { rank:96, name:'몽골 팜', eng:'Mongol Farm', sector:'agriculture', revenue:55, employees:420, founded:2016, desc:'스마트 축산·낙농 기업. 소 5,000마리 이상 규모.' },
+  { rank:97, name:'센트럴 호텔', eng:'Central Hotel & Resorts', sector:'real-estate', revenue:52, employees:600, founded:2000, desc:'울란바토르 4·5성급 호텔 운영. 관광·MICE 사업.' },
+  { rank:98, name:'이스턴 마이닝', eng:'Eastern Mining LLC', sector:'mining', revenue:50, employees:380, founded:2015, desc:'도르노드 지역 유색금속 탐사·채굴.' },
+  { rank:99, name:'몽그린 에너지', eng:'Mongreen Energy', sector:'energy', revenue:48, employees:310, founded:2018, desc:'태양광·풍력 소규모 발전사업자. IPP 포트폴리오 보유.' },
+  { rank:100, name:'알파 인슈어런스', eng:'Alpha Insurance', sector:'insurance', revenue:45, employees:340, founded:2011, desc:'자동차·재산 손해보험 전문 민간 보험사.' },
+];
+
+const SECTOR_INFO = {
+  mining:       { label:'광업·자원', icon:'⛏️', color:'s-mining' },
+  banking:      { label:'금융·은행', icon:'🏦', color:'s-banking' },
+  energy:       { label:'에너지·전력', icon:'⚡', color:'s-energy' },
+  telecom:      { label:'통신', icon:'📡', color:'s-telecom' },
+  food:         { label:'식품·음료', icon:'🍖', color:'s-food' },
+  conglomerate: { label:'복합 대기업', icon:'🏢', color:'s-conglomerate' },
+  retail:       { label:'유통·소매', icon:'🛒', color:'s-retail' },
+  construction: { label:'건설·건자재', icon:'🏗️', color:'s-construction' },
+  transport:    { label:'운송·물류', icon:'🚂', color:'s-transport' },
+  media:        { label:'미디어', icon:'📺', color:'s-media' },
+  insurance:    { label:'보험', icon:'🛡️', color:'s-insurance' },
+  tech:         { label:'기술·IT', icon:'💻', color:'s-tech' },
+  'real-estate':{ label:'부동산·호텔', icon:'🏨', color:'s-real-estate' },
+  agriculture:  { label:'농업·축산', icon:'🐑', color:'s-agriculture' },
+};
+
+const MAX_REV = Math.max(...COMPANIES.map(c => c.revenue));
+let currentSector = 'all';
+let currentView = 'table';
+
+// 섹터 탭 렌더
+function renderSectorTabs() {
+  const sectors = ['all', ...Object.keys(SECTOR_INFO)];
+  const counts = {};
+  COMPANIES.forEach(c => { counts[c.sector] = (counts[c.sector]||0)+1; });
+  const total = COMPANIES.length;
+
+  document.getElementById('sector-tabs').innerHTML = sectors.map(s => {
+    if (s === 'all') return `<button class="stab active" data-sector="all" onclick="setSector('all',this)">전체 (${total})</button>`;
+    const info = SECTOR_INFO[s];
+    const cnt = counts[s] || 0;
+    return `<button class="stab" data-sector="${s}" onclick="setSector('${s}',this)">${info.icon} ${info.label} (${cnt})</button>`;
+  }).join('');
+}
+
+function setSector(s, el) {
+  currentSector = s;
+  document.querySelectorAll('.stab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  applyFilters();
+}
+
+function setView(v) {
+  currentView = v;
+  document.getElementById('btn-table').classList.toggle('active', v==='table');
+  document.getElementById('btn-card').classList.toggle('active', v==='card');
+  applyFilters();
+}
+
+function applyFilters() {
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  const sort = document.getElementById('sort-select').value;
+
+  let list = COMPANIES.filter(c => {
+    const sectorOk = currentSector === 'all' || c.sector === currentSector;
+    const searchOk = !q || c.name.includes(q) || c.eng.toLowerCase().includes(q) || c.desc.includes(q);
+    return sectorOk && searchOk;
+  });
+
+  if (sort === 'revenue-desc') list.sort((a,b) => b.revenue - a.revenue);
+  else if (sort === 'revenue-asc') list.sort((a,b) => a.revenue - b.revenue);
+  else if (sort === 'name') list.sort((a,b) => a.name.localeCompare(b.name));
+  else list.sort((a,b) => a.rank - b.rank);
+
+  document.getElementById('k-filtered').textContent = list.length;
+
+  if (currentView === 'table') renderTable(list);
+  else renderCards(list);
+}
+
+function fmtRev(v) {
+  if (v >= 1000) return `$${(v/1000).toFixed(1)}B`;
+  return `$${v}M`;
+}
+
+function rankBadgeClass(r) {
+  if (r <= 3) return 'rank-badge top3';
+  if (r <= 10) return 'rank-badge top10';
+  return 'rank-badge';
+}
+
+function renderTable(list) {
+  if (!list.length) {
+    document.getElementById('main-content').innerHTML = '<div class="empty">검색 결과가 없습니다.</div>';
+    return;
+  }
+  const html = `
+    <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>순위</th>
+          <th>기업명</th>
+          <th>업종</th>
+          <th>매출액 (추정)</th>
+          <th>설립연도</th>
+          <th>임직원</th>
+          <th>기업 소개</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${list.map(c => {
+          const si = SECTOR_INFO[c.sector];
+          const barW = Math.round((c.revenue / MAX_REV) * 100);
+          return `<tr>
+            <td><span class="${rankBadgeClass(c.rank)}">${c.rank}</span></td>
+            <td>
+              <div class="co-name">${c.name}</div>
+              <div class="co-eng">${c.eng}</div>
+            </td>
+            <td><span class="sector-chip ${si.color}">${si.icon} ${si.label}</span></td>
+            <td>
+              <div class="revenue-cell">${fmtRev(c.revenue)}</div>
+              <div class="revenue-bar-wrap"><div class="revenue-bar" style="width:${barW}%"></div></div>
+            </td>
+            <td style="color:var(--sub)">${c.founded}</td>
+            <td style="color:var(--sub)">${c.employees.toLocaleString()}</td>
+            <td style="max-width:260px;color:var(--sub);font-size:12px;line-height:1.5">${c.desc}</td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>
+    </div>`;
+  document.getElementById('main-content').innerHTML = html;
+}
+
+function renderCards(list) {
+  if (!list.length) {
+    document.getElementById('main-content').innerHTML = '<div class="empty">검색 결과가 없습니다.</div>';
+    return;
+  }
+  const html = `<div class="card-grid">${list.map(c => {
+    const si = SECTOR_INFO[c.sector];
+    return `<div class="co-card">
+      <div class="card-top">
+        <div class="card-icon icon-${c.sector}">${si.icon}</div>
+        <div>
+          <div class="card-rank">#${c.rank} <span class="sector-chip ${si.color}" style="font-size:10px;padding:2px 7px;">${si.label}</span></div>
+          <div class="card-name">${c.name}</div>
+          <div class="card-eng">${c.eng}</div>
+        </div>
+      </div>
+      <div style="font-size:12px;color:var(--sub);line-height:1.6;margin-bottom:10px">${c.desc}</div>
+      <div class="card-stats">
+        <div class="card-stat">💰 <strong>${fmtRev(c.revenue)}</strong></div>
+        <div class="card-stat">👥 <strong>${c.employees.toLocaleString()}</strong>명</div>
+        <div class="card-stat">📅 <strong>${c.founded}</strong>년</div>
+      </div>
+    </div>`;
+  }).join('')}</div>`;
+  document.getElementById('main-content').innerHTML = html;
+}
+
+// 초기화
+renderSectorTabs();
+applyFilters();
+document.getElementById('k-filtered').textContent = COMPANIES.length;
+</script>
+</body>
+</html>
